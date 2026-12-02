@@ -34,5 +34,5 @@ api::users_store() {
 api::users_destroy() {
   User::find_or_fail "$1" >/dev/null
   User::destroy "$1"
-  response::status 204
+  json '{"message":"Deleted."}'
 }

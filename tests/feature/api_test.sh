@@ -31,3 +31,11 @@ test_missing_users_are_json_404s() {
   assert_status 404
   assert_json .message "No query results for model [User] 42"
 }
+
+test_users_can_be_deleted_over_json() {
+  local id
+  id=$(User::create name=Nuno email=nuno@laravel.com password=x | jq -r .id)
+  TEST_ACCEPT=application/json DELETE "/api/users/$id"
+  assert_status 200
+  assert_database_missing users email nuno@laravel.com
+}

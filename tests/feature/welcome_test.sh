@@ -51,3 +51,10 @@ test_redirects_follow_the_proxy_prefix() {
   TEST_PREFIX=/vm/laravel/http GET /home
   assert_redirect /vm/laravel/http/
 }
+
+# Bash Stack strips trailing newlines from a page's output, so an empty body
+# would cut the blank line that ends the headers.
+test_redirects_have_a_body() {
+  GET /home
+  assert_see "Redirecting to"
+}

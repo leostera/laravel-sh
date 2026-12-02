@@ -127,7 +127,7 @@ redirect() {
   response::status "${2:-302}"
   response::header Location "$1"
   request::is_htmx && response::header HX-Location "$1"
-  response::halt ""
+  response::halt "<!DOCTYPE html><meta charset=\"UTF-8\"><meta http-equiv=\"refresh\" content=\"0;url='$(e "$1")'\"><title>Redirecting to $(e "$1")</title>Redirecting to <a href=\"$(e "$1")\">$(e "$1")</a>."
 }
 
 back() {

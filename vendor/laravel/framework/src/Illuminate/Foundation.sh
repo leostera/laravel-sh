@@ -32,6 +32,10 @@ Kernel::handle() {
     printf 'header\tContent-Type\ttext/html; charset=utf-8\n' >>"$RESPONSE_META"
   fi
   status=${status:-200}
+  # Bash Stack reads this page through $(...), which strips trailing newlines,
+  # and with an empty body that eats the blank line ending the headers. So a
+  # response always has a body.
+  [[ -n $body ]] || body=" "
 
   local -A headers=([Content-Type]="text/html; charset=utf-8")
   while IFS=$'\t' read -r _ key value; do
