@@ -16,6 +16,7 @@ Testing::request() {
   local method=$1 path=$2 content_type=${3:-} body=${4:-} response line
   local request="$method $path HTTP/1.1"$'\r\n'"Host: localhost"$'\r\n'"Accept: ${TEST_ACCEPT:-text/html}"$'\r\n'
   [[ -n $content_type ]] && request+="Content-Type: $content_type"$'\r\n'
+  [[ -n ${TEST_PREFIX:-} ]] && request+="X-Forwarded-Prefix: $TEST_PREFIX"$'\r\n'
   request+="Content-Length: ${#body}"$'\r\n\r\n'"$body"
   response=$(printf '%s' "$request" | CORE_SH="$PWD/vendor/bashstack/core.sh" CONFIG_SH="$PWD/bootstrap/bashstack.sh" \
     PROJECT_ROOT="$PWD" bash vendor/bashstack/core.sh 2>>storage/logs/testing.log)

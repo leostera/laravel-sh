@@ -51,7 +51,8 @@ Route::group() {
   ROUTE_PREFIX=$saved_prefix
 }
 
-# route NAME [PARAM...]: the URL of a named route, filling {params} in order.
+# route NAME [PARAM...]: the URL of a named route, filling {params} in order,
+# under the app's prefix (see url).
 route() {
   local name=$1 i uri
   shift
@@ -62,7 +63,7 @@ route() {
       uri=${uri/"${BASH_REMATCH[0]}"/"$1"}
       shift
     done
-    printf '%s' "$uri"
+    url "$uri"
     return 0
   done
   printf 'Route [%s] not defined.\n' "$name" >&2

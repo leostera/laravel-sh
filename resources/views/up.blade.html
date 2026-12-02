@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>{{ $APP_NAME }}</title><link rel="stylesheet" href="/static/app.css"></head>
+<head><meta charset="utf-8"><title>{{ $APP_NAME }}</title><link rel="stylesheet" href="{{ $(asset static/app.css) }}"></head>
 <body class="center">
   <div class="up"><span class="dot"></span> Application up</div>
   <p class="muted">HTTP request received. Response rendered in {{ $(Console::ms "$started") }}.</p>

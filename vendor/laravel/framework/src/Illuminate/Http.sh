@@ -105,8 +105,25 @@ abort() {
   response::halt "$(view::render errors.http code="$code" message="$message")"
 }
 
+# url PATH: PATH under the prefix a proxy mounted the app at, from
+# X-Forwarded-Prefix (for example /vm/laravel/http when it runs in unkernel).
+url() {
+  local prefix=${HTTP_HEADERS[x-forwarded-prefix]:-}
+  prefix=${prefix%/}
+  if [[ -n $prefix && $1 == /* && $1 != "$prefix"/* && $1 != "$prefix" ]]; then
+    printf '%s%s' "$prefix" "$1"
+  else
+    printf '%s' "$1"
+  fi
+}
+
+asset() {
+  url "/${1#/}"
+}
+
 # redirect URL: a 302, which htmx gets as HX-Location so it does the right thing.
 redirect() {
+  set -- "$(url "$1")" "${2:-}"
   response::status "${2:-302}"
   response::header Location "$1"
   request::is_htmx && response::header HX-Location "$1"

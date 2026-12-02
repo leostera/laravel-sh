@@ -56,7 +56,7 @@ User::query | where email = taylor@laravel.com | first</pre>
   <div class="card">
     <h2>Users <span class="pill">{{ $user_count }}</span></h2>
     <p class="muted">Live over Server-Sent Events, from Bash Stack's FIFO pub/sub.</p>
-    <ul id="users" hx-ext="sse" sse-connect="/broadcasting/users" sse-swap="user.registered" hx-swap="afterbegin">
+    <ul id="users" hx-ext="sse" sse-connect="{{ $(url /broadcasting/users) }}" sse-swap="user.registered" hx-swap="afterbegin">
 @forelse($users as $user)
 @include('users.item')
 @empty

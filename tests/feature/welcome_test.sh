@@ -39,3 +39,15 @@ test_home_redirects_to_root() {
   GET /home
   assert_redirect /
 }
+
+test_links_follow_the_proxy_prefix() {
+  TEST_PREFIX=/vm/laravel/http GET /
+  assert_see 'href="/vm/laravel/http/static/app.css"'
+  assert_see 'action="/vm/laravel/http/users"'
+  assert_see 'href="/vm/laravel/http/about"'
+}
+
+test_redirects_follow_the_proxy_prefix() {
+  TEST_PREFIX=/vm/laravel/http GET /home
+  assert_redirect /vm/laravel/http/
+}

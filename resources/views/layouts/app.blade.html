@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@yield('title') · {{ $APP_NAME }}</title>
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="{{ $(asset static/app.css) }}">
   <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js"></script>
   <script src="https://unpkg.com/htmx.org@1.9.12/dist/ext/sse.js"></script>
 </head>
 <body hx-headers='{"X-CSRF-TOKEN": "{{ $(csrf_token) }}"}'>
   <header class="nav">
-    <a href="/" class="brand"><span class="logo">$_</span> Laravel <em>Bash</em></a>
+    <a href="{{ $(route welcome) }}" class="brand"><span class="logo">$_</span> Laravel <em>Bash</em></a>
     <nav>
-      <a href="/about">About</a>
-      <a href="/api/version">API</a>
-      <a href="/up">/up</a>
-      <a href="/oops">Ignition</a>
+      <a href="{{ $(route about) }}">About</a>
+      <a href="{{ $(url /api/version) }}">API</a>
+      <a href="{{ $(url /up) }}">/up</a>
+      <a href="{{ $(url /oops) }}">Ignition</a>
     </nav>
   </header>
   <main>
