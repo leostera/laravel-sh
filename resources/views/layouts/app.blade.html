@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@yield('title') · {{ $APP_NAME }}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12/dist/ext/sse.js"></script>
+</head>
+<body hx-headers='{"X-CSRF-TOKEN": "{{ $(csrf_token) }}"}'>
+  <header class="nav">
+    <a href="/" class="brand"><span class="logo">$_</span> Laravel <em>Bash</em></a>
+    <nav>
+      <a href="/about">About</a>
+      <a href="/api/version">API</a>
+      <a href="/up">/up</a>
+      <a href="/oops">Ignition</a>
+    </nav>
+  </header>
+  <main>
+@yield('content')
+  </main>
+  <footer>
+    Laravel Bash v{{ $LARAVEL_BASH_VERSION }} · on <a href="https://bashsta.cc">Bash Stack</a> {{ $(Console::bashstack_version) }} · GNU bash {{ ${BASH_VERSION%%(*} }} · rendered by a shell script
+  </footer>
+</body>
+</html>

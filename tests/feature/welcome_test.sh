@@ -1,0 +1,41 @@
+test_it_shows_the_welcome_page() {
+  GET /
+  assert_status 200
+  assert_see "Let's get started"
+  assert_see "No users yet"
+}
+
+test_it_lists_users_escaped() {
+  User::create name="<script>alert(1)</script>" email=xss@example.com password=x >/dev/null
+  GET /
+  assert_see "&lt;script&gt;alert(1)&lt;/script&gt;"
+  assert_dont_see "<script>alert(1)"
+}
+
+test_the_health_check_is_up() {
+  GET /up
+  assert_status 200
+  assert_see "Application up"
+}
+
+test_unknown_routes_are_404() {
+  GET /this/does/not/exist
+  assert_status 404
+  assert_see "Not Found"
+}
+
+test_wrong_methods_are_405() {
+  DELETE /
+  assert_status 405
+}
+
+test_broken_handlers_render_ignition() {
+  GET /oops
+  assert_status 500
+  assert_see "definitely_not_a_command"
+}
+
+test_home_redirects_to_root() {
+  GET /home
+  assert_redirect /
+}

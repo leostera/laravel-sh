@@ -1,0 +1,20 @@
+@extends('layouts.app')
+@section('title', 'User')
+
+@section('content')
+<section class="card narrow">
+  <h1>{{ $user->name }}</h1>
+  <dl>
+    <dt>ID</dt><dd>{{ $user->id }}</dd>
+    <dt>Email</dt><dd>{{ $user->email }}</dd>
+    <dt>Joined</dt><dd>{{ $user->created_at }}</dd>
+  </dl>
+  <p class="muted">As JSON, minus the hidden fields:</p>
+  <pre class="code">{{ $(jq . <<<"$user") }}</pre>
+  <form method="POST" action="{{ $(route users.destroy "$(data_get "$user" id)") }}">
+    @csrf
+    @method('DELETE')
+    <button type="submit" class="danger">Delete user</button>
+  </form>
+</section>
+@endsection

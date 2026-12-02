@@ -1,0 +1,68 @@
+@extends('layouts.app')
+@section('title', 'Welcome')
+
+@section('content')
+{{-- The Laravel welcome page, if Laravel were a shell script. --}}
+<section class="hero">
+  <div>
+    <h1>Let's get started</h1>
+    <p>Laravel has an incredibly rich ecosystem. This is not it. We suggest starting with the following.</p>
+    <ol class="steps">
+      <li>Read the <a href="https://www.gnu.org/software/bash/manual/bash.html">Documentation</a> (it's <code>man bash</code>)</li>
+      <li>Watch video tutorials at <a href="https://www.twitch.tv/badcop_">Laracasts</a>, where Bash Stack was built live</li>
+      <li>Deploy now with <code>scp -r . prod:/var/www</code></li>
+    </ol>
+  </div>
+  <pre class="code"><span class="c"># routes/web.sh</span>
+Route::get / welcome::show
+Route::post /users users::store
+
+<span class="c"># handlers/users.sh</span>
+users::store() {
+  validate 'email=required|email|unique:users,email'
+  user=$(User::create name="$(request::input name)" ...)
+  Event::dispatch UserRegistered "$user"
+  redirect "$(route welcome)"
+}
+
+<span class="c"># Eloquent, but it's a pipe</span>
+User::query | where email = taylor@laravel.com | first</pre>
+</section>
+
+@if(filled "$status")
+<div class="flash">{{ $status }}</div>
+@endif
+
+<section class="grid">
+  <form method="POST" action="{{ $(route users.store) }}" class="card">
+    @csrf
+    <h2>Register a user</h2>
+    <p class="muted">Validated, CSRF-protected, hashed with <code>shasum</code>, welcomed by a queued job, and broadcast to every open tab.</p>
+    <label>Name <input name="name" value="{{ $(old name) }}" autocomplete="off"></label>
+    @error('name')
+    <p class="error">{{ $message }}</p>
+    @enderror
+    <label>Email <input name="email" value="{{ $(old email) }}" autocomplete="off"></label>
+    @error('email')
+    <p class="error">{{ $message }}</p>
+    @enderror
+    <label>Password <input name="password" type="password"></label>
+    @error('password')
+    <p class="error">{{ $message }}</p>
+    @enderror
+    <button type="submit">Register</button>
+  </form>
+
+  <div class="card">
+    <h2>Users <span class="pill">{{ $user_count }}</span></h2>
+    <p class="muted">Live over Server-Sent Events, from Bash Stack's FIFO pub/sub.</p>
+    <ul id="users" hx-ext="sse" sse-connect="/broadcasting/users" sse-swap="user.registered" hx-swap="afterbegin">
+@forelse($users as $user)
+@include('users.item')
+@empty
+      <li class="empty">No users yet. Register one, or run <code>./artisan db:seed</code>.</li>
+@endforelse
+    </ul>
+  </div>
+</section>
+@endsection

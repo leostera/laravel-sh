@@ -1,0 +1,96 @@
+:root {
+  --bg: #fdfdfc;
+  --ink: #1b1b18;
+  --muted: #706f6c;
+  --line: #e3e3e0;
+  --red: #f53003;
+  --card: #fff;
+  --code: #161615;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+a { color: var(--red); text-underline-offset: 3px; }
+code { font-family: var(--mono); font-size: 0.9em; background: #f3f3f1; padding: 0.1em 0.35em; border-radius: 4px; }
+
+.nav {
+  display: flex; justify-content: space-between; align-items: center;
+  max-width: 1080px; margin: 0 auto; padding: 1.25rem 1.5rem;
+}
+.nav nav a { color: var(--ink); text-decoration: none; margin-left: 1.25rem; font-size: 14px; }
+.nav nav a:hover { color: var(--red); }
+.brand { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 18px; display: flex; gap: 0.6rem; align-items: center; }
+.brand em { color: var(--red); font-style: normal; }
+.logo { background: var(--red); color: #fff; font-family: var(--mono); padding: 0.1rem 0.45rem; border-radius: 6px; font-size: 15px; }
+
+main { max-width: 1080px; margin: 0 auto; padding: 0 1.5rem 3rem; }
+footer { max-width: 1080px; margin: 0 auto; padding: 1.5rem; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+
+.hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: 2rem; align-items: start; margin: 1.5rem 0 2rem; }
+.hero h1 { font-size: 2rem; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
+.hero p { color: var(--muted); }
+.steps li { margin: 0.5rem 0; }
+
+.code {
+  background: var(--code); color: #ededec; font: 13px/1.6 var(--mono);
+  padding: 1.1rem 1.25rem; border-radius: 10px; overflow-x: auto; margin: 0; white-space: pre;
+}
+.code .c { color: #8f8f8b; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 1.5rem; box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+.card h2 { margin: 0 0 0.25rem; font-size: 1.1rem; }
+.narrow { max-width: 680px; margin: 1.5rem auto; }
+.muted { color: var(--muted); font-size: 13px; }
+
+label { display: block; margin-top: 0.9rem; font-size: 13px; font-weight: 500; }
+input {
+  display: block; width: 100%; margin-top: 0.3rem; padding: 0.55rem 0.7rem; font: inherit;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff;
+}
+input:focus { outline: 2px solid var(--red); outline-offset: -1px; }
+button {
+  margin-top: 1.2rem; padding: 0.55rem 1.1rem; font: inherit; font-weight: 500; color: #fff;
+  background: var(--ink); border: 0; border-radius: 8px; cursor: pointer;
+}
+button:hover { background: #000; }
+button.danger { background: var(--red); }
+.error { color: var(--red); font-size: 13px; margin: 0.3rem 0 0; }
+
+.flash { background: #ecfdf3; border: 1px solid #abefc6; color: #067647; padding: 0.75rem 1rem; border-radius: 10px; margin-bottom: 1.5rem; }
+.pill { background: #fff2f2; color: var(--red); font-size: 12px; padding: 0.1rem 0.5rem; border-radius: 999px; vertical-align: middle; }
+
+#users { list-style: none; padding: 0; margin: 1rem 0 0; }
+#users li { padding: 0.55rem 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; }
+#users li:last-child { border-bottom: 0; }
+#users .empty { color: var(--muted); }
+#users a { color: var(--ink); text-decoration: none; font-weight: 500; }
+
+dl { display: grid; grid-template-columns: 6rem 1fr; gap: 0.4rem; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+
+.center { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
+.http-error { color: var(--muted); font-size: 18px; letter-spacing: 0.05em; text-transform: uppercase; }
+.http-error span { border-right: 1px solid var(--line); padding-right: 1.25rem; margin-right: 1.25rem; }
+.up { font-size: 1.5rem; font-weight: 600; display: flex; align-items: center; gap: 0.6rem; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: #17b26a; box-shadow: 0 0 0 4px #dcfae6; }
+
+.ignition { background: #f5f5f4; padding: 2rem; }
+.ignition .card { max-width: 1080px; margin: 0 auto 1rem; }
+.ignition h1 { font-size: 1.4rem; margin: 0.25rem 0; }
+
+@media (max-width: 800px) {
+  .hero, .grid { grid-template-columns: 1fr; }
+}

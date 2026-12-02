@@ -1,0 +1,12 @@
+.env
+/database/*.sqlite
+/storage/logs/*
+/storage/framework/*
+!/storage/logs/.gitignore
+!/storage/framework/.gitignore
+# Bash Stack's own runtime directories
+/sessions
+/pubsub
+/data
+/uploads
+/nc_tunnel

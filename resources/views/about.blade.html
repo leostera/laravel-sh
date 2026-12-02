@@ -1,0 +1,18 @@
+@extends('layouts.app')
+@section('title', 'About')
+
+@section('content')
+<section class="card narrow">
+  <h1>About Laravel Bash</h1>
+  <p>Laravel shipped <a href="https://laravel.com/go">Laravel Go</a>. This is the port nobody asked for: Laravel, in Bash, on <a href="https://bashsta.cc">Bash Stack</a>.</p>
+  <ul>
+    <li><strong>HTTP</strong>: <code>tcpserver</code> forks Bash Stack's <code>core.sh</code> per connection. Shared-nothing, exactly like PHP.</li>
+    <li><strong>Routing</strong>: every URL hits one catch-all Bash Stack page, which matches <code>routes/*.sh</code>.</li>
+    <li><strong>Blade</strong>: templates compile to Bash and are cached in <code>storage/framework/views</code>.</li>
+    <li><strong>Eloquent</strong>: SQLite through <code>sqlite3 -json</code>; the query builder is a pipeline of <code>jq</code>.</li>
+    <li><strong>Queues</strong>: a file per job and a FIFO to wake <code>./artisan queue:work</code>.</li>
+    <li><strong>Broadcasting</strong>: Bash Stack's FIFO pub/sub, streamed as Server-Sent Events.</li>
+  </ul>
+  <p class="muted">Do not run this in production. Do not run this.</p>
+</section>
+@endsection

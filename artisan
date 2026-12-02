@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Artisan, the command line of Laravel Bash. Try ./artisan list.
+cd "$(dirname "$0")" || exit 1
+source bootstrap/app.sh
+Artisan::call "$@"
