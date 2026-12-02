@@ -1,0 +1,8 @@
+# busybox init of the laravel-sh image. The kw layer (from unkernel's base
+# initramfs) brings up the runtime and loopback, kwtty serves the host's
+# vsock sessions, and laravel-sh starts the app on port 80.
+::sysinit:/usr/lib/kw/rc
+::sysinit:/usr/lib/kw/net
+::respawn:/usr/bin/kwbox tty serve
+::once:/usr/local/bin/laravel-sh
+::shutdown:/usr/lib/kw/shutdown

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Starts Laravel Bash: artisan serve (Bash Stack on tcpserver) on port 80 and
+# the queue worker. Their output goes to the console, which the Durable
+# Object logs.
+# Process substitution needs /dev/fd, which devtmpfs does not make.
+[ -e /dev/fd ] || ln -s /proc/self/fd /dev/fd
+cd /srv/laravel-sh || exit 1
+./artisan queue:work </dev/null 2>&1 | sed 's/^/[queue] /' &
+PORT=80 exec ./artisan serve </dev/null 2>&1 | sed 's/^/[serve] /'

@@ -1,74 +1,126 @@
-// The public face of the VM: every request goes to the guest's HTTP server
-// (Laravel Bash's `artisan serve`, on port 80), except POST /_provision, which
-// installs the app on the VM's disk and needs RUN_TOKEN.
-import { VM } from "../vendor/unkernel-worker/src/index.ts";
+// laravel-sh.leostera.dev: one Durable Object boots Linux (unkernel, the kernel
+// compiled to WebAssembly) on a root file system bundled into this Worker
+// (dist/laravel-sh.erofs.bin, built by image/build.sh), where Laravel Bash's
+// `artisan serve` listens on port 80. Every request is forwarded to it.
+import { DurableObject } from "cloudflare:workers";
+import kernelModule from "../vendor/unkernel-worker/src/unkernel.wasm";
+import image from "../dist/laravel-sh.erofs.bin";
+import { createKernelOn, type KernelInstance, type Platform } from "../vendor/unkernel-worker/unkernel/js/core/instance.ts";
+import { BaseDisk, type DiskBase } from "../vendor/unkernel-worker/unkernel/js/core/block.ts";
+import { coreDevices } from "../vendor/unkernel-worker/unkernel/js/core/devices.ts";
+import { vclock } from "../vendor/unkernel-worker/unkernel/js/core/wasi.ts";
 
-export { VM };
+/** Guest RAM. The isolate has 128 MB, the kernel's wasm memory included. */
+const MEMORY_MIB = 80;
+/** How long a boot may take to bring the server up before the request fails. */
+const BOOT_TIMEOUT_MS = 60_000;
 
-/** What VM.selftest (POST /run/<vm> in unkernel-worker) answers, as far as this Worker reads it. */
-interface RunResult {
-  failed?: string;
-  error?: string;
-  results?: { cmd: string; code: number; ms: number; out: string }[];
-  bootMs?: number;
-  synced?: boolean;
+// workerd's clocks only move at I/O, so the guest's monotonic clock would
+// stand still while it runs. This makes each read move it on (unkernel-worker).
+vclock.minStepMs = 0.05;
+
+const platform: Platform = {
+  defaultKernel: () => kernelModule as WebAssembly.Module,
+  defaultMemoryMiB: () => MEMORY_MIB,
+  devices: coreDevices,
+};
+
+/** The bundled image, read in place. */
+class ImageBase implements DiskBase {
+  readonly identity = "laravel-sh.erofs";
+  readonly size: number;
+  readonly #bytes: Uint8Array;
+  constructor(bytes: ArrayBuffer) {
+    this.#bytes = new Uint8Array(bytes);
+    this.size = this.#bytes.length;
+  }
+  read(off: number, len: number): Uint8Array {
+    const out = new Uint8Array(len);
+    out.set(this.#bytes.subarray(off, Math.min(off + len, this.size)));
+    return out;
+  }
 }
 
-interface Env {
-  RUN_TOKEN?: string;
+export class LaravelSh extends DurableObject {
+  #vm: Promise<KernelInstance> | undefined;
+  /** The guest is one suspended wasm stack: requests drive it one at a time. */
+  #turn: Promise<unknown> = Promise.resolve();
+
+  async fetch(req: Request): Promise<Response> {
+    const prev = this.#turn;
+    let done!: () => void;
+    this.#turn = new Promise<void>((r) => (done = r));
+    await prev.catch(() => {});
+    try {
+      const vm = await (this.#vm ??= this.#boot());
+      return await forward(vm, req);
+    } catch (e) {
+      console.error(`request failed: ${(e as Error).stack ?? e}`);
+      return new Response(`Laravel Bash is not answering: ${(e as Error).message ?? e}\n`, { status: 502 });
+    } finally {
+      done();
+    }
+  }
+
+  async #boot(): Promise<KernelInstance> {
+    const t0 = Date.now();
+    const vm = (await createKernelOn(platform, {
+      jit: false,
+      memoryMiB: MEMORY_MIB,
+      distro: new BaseDisk(new ImageBase(image)),
+      onOutput: consoleLines(),
+      log: (m: string) => console.log(`[kernel] ${m}`),
+    })) as KernelInstance;
+    vm.exited.then((r) => {
+      console.log(`guest exited: ${JSON.stringify(r)}`);
+      this.#vm = undefined;
+    });
+    await waitForPort(vm, 80, t0 + BOOT_TIMEOUT_MS);
+    console.log(`booted and serving in ${Date.now() - t0} ms`);
+    return vm;
+  }
 }
 
-/** The VM class's namespace: cloudflare.config.ts exports it, and ctx.exports is its loopback binding. */
-function vms(ctx: ExecutionContext): DurableObjectNamespace<VM> {
-  return (ctx as unknown as { exports: { VM: DurableObjectNamespace<VM> } }).exports.VM;
+/** The guest console's bytes as log lines. */
+function consoleLines(): (bytes: Uint8Array) => void {
+  const decoder = new TextDecoder();
+  let pending = "";
+  return (bytes) => {
+    const lines = (pending + decoder.decode(bytes, { stream: true })).split(/\r?\n/);
+    pending = lines.pop() ?? "";
+    for (const line of lines) if (line.trim()) console.log(line);
+  };
 }
 
-/** One VM for the site. unkernel-worker keeps the disk of /run/<id> and /vm/<id>/http on the object run-<id>. */
-const APP = "laravel";
+/** Resolves once something accepts connections on PORT in the guest. */
+async function waitForPort(vm: KernelInstance, port: number, deadline: number): Promise<void> {
+  for (;;) {
+    try {
+      const socket = await vm.connect(port);
+      await socket.close();
+      return;
+    } catch (e) {
+      if (Date.now() > deadline) throw new Error(`nothing listens on port ${port}: ${(e as Error).message ?? e}`);
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+}
 
-const PROVISION = [
-  "cd /tmp && rm -rf laravel-sh-main && wget -qO- https://codeload.github.com/leostera/laravel-sh/tar.gz/refs/heads/main | tar xz && sh laravel-sh-main/deploy/unkernel/provision.sh 2>&1 | tail -n 5",
-  // Live updates hold the VM busy for as long as the guest's SSE connection stays open, so they stay off here.
-  "cd /data/app/laravel-sh && sed -i '/^BROADCAST_CONNECTION=/d; /^APP_URL=/d' .env && printf 'BROADCAST_CONNECTION=none\\nAPP_URL=https://laravel-sh.leostera.dev\\n' >> .env && grep -E '^(APP_URL|BROADCAST_CONNECTION)=' .env",
-];
+/** The request to the guest's port 80, and its whole response, before the next request's turn. */
+async function forward(vm: KernelInstance, req: Request): Promise<Response> {
+  const url = new URL(req.url);
+  const headers = new Headers(req.headers);
+  headers.set("x-forwarded-proto", url.protocol.replace(":", ""));
+  headers.set("x-forwarded-host", url.host);
+  headers.set("x-forwarded-for", req.headers.get("cf-connecting-ip") ?? "");
+  const body = req.method === "GET" || req.method === "HEAD" ? undefined : await req.arrayBuffer();
+  const res = await vm.fetch(`http://127.0.0.1${url.pathname}${url.search}`, { method: req.method, headers, body, redirect: "manual" });
+  return new Response(await res.arrayBuffer(), { status: res.status, headers: res.headers });
+}
 
 export default {
-  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const url = new URL(req.url);
-    const ns = vms(ctx);
-    const vm = ns.get(ns.idFromName(`run-${APP}`));
-
-    if (url.pathname === "/_provision") {
-      if (req.method !== "POST") return new Response("POST only\n", { status: 405 });
-      if (!env.RUN_TOKEN || !(await sameSecret(req.headers.get("authorization") ?? "", `Bearer ${env.RUN_TOKEN}`))) {
-        return new Response("unauthorized\n", { status: 401 });
-      }
-      const run = (await vm.selftest(PROVISION, 96, 900)) as unknown as RunResult;
-      return Response.json({
-        failed: run.failed,
-        error: run.error,
-        results: run.results?.map(({ code, ms, out }) => ({ code, ms, out })),
-        bootMs: run.bootMs,
-        synced: run.synced,
-      });
-    }
-
-    // The guest sees the VM's prefix in X-Forwarded-Prefix; the public sees the root.
-    const headers = new Headers(req.headers);
-    headers.delete("authorization");
-    headers.set("x-public-prefix", "/");
-    const inner = new Request(`https://${url.host}/vm/${APP}/http${url.pathname}${url.search}`, {
-      method: req.method,
-      headers,
-      body: req.method === "GET" || req.method === "HEAD" ? null : req.body,
-      redirect: "manual",
-    });
-    return vm.fetch(inner);
+  async fetch(req: Request, _env: unknown, ctx: ExecutionContext): Promise<Response> {
+    const ns = (ctx as unknown as { exports: { LaravelSh: DurableObjectNamespace<LaravelSh> } }).exports.LaravelSh;
+    return ns.getByName("laravel-sh").fetch(req);
   },
-} satisfies ExportedHandler<Env>;
-
-async function sameSecret(a: string, b: string): Promise<boolean> {
-  const enc = new TextEncoder();
-  const [x, y] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(a)), crypto.subtle.digest("SHA-256", enc.encode(b))]);
-  return crypto.subtle.timingSafeEqual(x, y);
-}
+} satisfies ExportedHandler;

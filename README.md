@@ -74,33 +74,32 @@ Stack is vendored unmodified in `vendor/bashstack` (MIT, by
 
 ## Run it in a Durable Object
 
+Live at <https://laravel-sh.leostera.dev>.
+
 [unkernel](https://github.com/pithings/unkernel) is the Linux kernel compiled
-to WebAssembly. [unkernel-worker](https://github.com/ivarvong/unkernel-worker)
-runs it inside a Cloudflare Durable Object, with Alpine Linux on a disk stored
-in the object's SQLite. Laravel Bash and Bash Stack run there unmodified: real
-bash, `tcpserver`, FIFOs, `sqlite3` and `jq`, in an aarch64 guest emulated in
-wasm in workerd.
+to WebAssembly. The Worker in `sites/laravel-sh.leostera.dev` bundles it with
+an Alpine Linux root file system that already holds Laravel Bash, its
+packages (bash, findutils, jq, sqlite, ucspi-tcp6) and a migrated, seeded
+database. One Durable Object boots that Linux on its first request (about
+1 s), its init starts `artisan serve` on port 80 and the queue worker, and
+every request is forwarded to port 80. Bash Stack and Laravel Bash run
+unmodified: real bash, `tcpserver`, FIFOs and `sqlite3`, on an aarch64 guest
+emulated in wasm in workerd.
 
 ```sh
-# in a checkout of unkernel-worker, with its Worker running (cf dev or deployed)
-URL=http://127.0.0.1:8787 RUN_TOKEN=... tools/run.sh laravel 96 \
-  "cd /tmp && wget -qO- https://codeload.github.com/leostera/laravel-sh/tar.gz/refs/heads/main | tar xz && sh laravel-sh-main/deploy/unkernel/provision.sh"
-open "$URL/vm/laravel/http/?v=<view key>"   # HMAC-SHA256(RUN_TOKEN, "http:laravel"), first 16 bytes, hex
+cd sites/laravel-sh.leostera.dev
+npm install
+npm run dev      # builds the kernel and the image, then cf dev
+npm run deploy   # the same build, then cf deploy
 ```
 
-The guest may only reach allowlisted hosts, which include codeload.github.com
-but not raw.githubusercontent.com. On a fresh VM that command takes about 25 s.
-`deploy/unkernel/provision.sh` installs the packages and the app on the VM's
-disk, and `start.sh` starts `artisan serve` on port 80 and the queue worker
-whenever the Durable Object boots the VM. The Worker proxies
-`/vm/laravel/http/*` to port 80 with `X-Forwarded-Prefix` set, which `url`,
-`route` and `redirect` honour. Under `cf dev` on an M-series Mac the VM boots
-in about 1 s, a JSON route answers in about 0.5 s and the welcome page in
-about 3 s. Registration, validation, CSRF, the queued welcome email and the
-live SSE list all work.
+`image/build.sh` builds the image in an arm64 Alpine container (Docker or
+OrbStack), so the database is migrated with the binaries that will serve it.
 
-One known problem: an open SSE connection keeps the VM busy after the browser
-leaves, so `/run/laravel` answers "busy" until the Worker restarts.
+The root is a tmpfs over the read-only image, so whatever visitors register
+lasts until the Durable Object is evicted, then the seeded database comes
+back. The live SSE list is off there (`BROADCAST_CONNECTION=none`): an open
+SSE connection would hold the guest's only request turn.
 
 ## Disclaimer
 

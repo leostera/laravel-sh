@@ -1,0 +1,16 @@
+#!/bin/sh
+# realpath [--relative-to=DIR] PATH: busybox's realpath, plus the
+# --relative-to that Bash Stack's static file check uses. A path outside DIR
+# comes out starting with ../, which is what that check looks for.
+case "${1:-}" in
+  --relative-to=*)
+    dir=$(/bin/busybox realpath "${1#--relative-to=}") || exit 1
+    path=$(/bin/busybox realpath "$2") || exit 1
+    case "$path" in
+      "$dir"/*) printf '%s\n' "${path#"$dir"/}" ;;
+      "$dir") printf '.\n' ;;
+      *) printf '../%s\n' "$path" ;;
+    esac
+    ;;
+  *) exec /bin/busybox realpath "$@" ;;
+esac
