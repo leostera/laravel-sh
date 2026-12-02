@@ -69,14 +69,14 @@ Str::snake() {
 Hash::make() {
   local salt
   salt=$(Str::random 16)
-  printf '$bash$%s$%s' "$salt" "$(printf '%s%s%s' "${APP_KEY:-}" "$salt" "$1" | shasum -a 256 | cut -d' ' -f1)"
+  printf '$bash$%s$%s' "$salt" "$(printf '%s%s%s' "${APP_KEY:-}" "$salt" "$1" | sha256sum | cut -d' ' -f1)"
 }
 
 # Hash::check PASSWORD HASH
 Hash::check() {
   local salt=${2#\$bash\$}
   salt=${salt%%\$*}
-  [[ $2 == "\$bash\$$salt\$$(printf '%s%s%s' "${APP_KEY:-}" "$salt" "$1" | shasum -a 256 | cut -d' ' -f1)" ]]
+  [[ $2 == "\$bash\$$salt\$$(printf '%s%s%s' "${APP_KEY:-}" "$salt" "$1" | sha256sum | cut -d' ' -f1)" ]]
 }
 
 Log::write() {

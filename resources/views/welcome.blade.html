@@ -37,7 +37,7 @@ User::query | where email = taylor@laravel.com | first</pre>
   <form method="POST" action="{{ $(route users.store) }}" class="card">
     @csrf
     <h2>Register a user</h2>
-    <p class="muted">Validated, CSRF-protected, hashed with <code>shasum</code>, welcomed by a queued job, and broadcast to every open tab.</p>
+    <p class="muted">Validated, CSRF-protected, hashed with <code>sha256sum</code>, welcomed by a queued job, and broadcast to every open tab.</p>
     <label>Name <input name="name" value="{{ $(old name) }}" autocomplete="off"></label>
     @error('name')
     <p class="error">{{ $message }}</p>
