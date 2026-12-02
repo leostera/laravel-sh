@@ -4,7 +4,7 @@ Laravel shipped [Laravel Go](https://laravel.com/go). This is the port nobody
 asked for: Laravel, in Bash, on top of [Bash Stack](https://bashsta.cc).
 
 It's a joke, but it runs: routing, Blade, Eloquent, validation, sessions, CSRF,
-queues, mail, broadcasting, Artisan and feature tests, in about 1,400 lines of
+queues, mail, broadcasting, Artisan and feature tests, in about 1,600 lines of
 Bash.
 
 ```sh
