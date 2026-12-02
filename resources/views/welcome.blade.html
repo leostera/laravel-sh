@@ -55,8 +55,13 @@ User::query | where email = taylor@laravel.com | first</pre>
 
   <div class="card">
     <h2>Users <span class="pill">{{ $user_count }}</span></h2>
+@if([[ ${BROADCAST_CONNECTION:-sse} != none ]])
     <p class="muted">Live over Server-Sent Events, from Bash Stack's FIFO pub/sub.</p>
     <ul id="users" hx-ext="sse" sse-connect="{{ $(url /broadcasting/users) }}" sse-swap="user.registered" hx-swap="afterbegin">
+@else
+    <p class="muted">The latest ten, straight out of <code>sqlite3 -json</code>.</p>
+    <ul id="users">
+@endif
 @forelse($users as $user)
 @include('users.item')
 @empty

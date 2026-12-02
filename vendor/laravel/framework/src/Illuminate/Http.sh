@@ -107,8 +107,10 @@ abort() {
 
 # url PATH: PATH under the prefix a proxy mounted the app at, from
 # X-Forwarded-Prefix (for example /vm/laravel/http when it runs in unkernel).
+# X-Public-Prefix wins when a second proxy in front maps that prefix back to
+# what the public sees ("/" for the root).
 url() {
-  local prefix=${HTTP_HEADERS[x-forwarded-prefix]:-}
+  local prefix=${HTTP_HEADERS[x-public-prefix]:-${HTTP_HEADERS[x-forwarded-prefix]:-}}
   prefix=${prefix%/}
   if [[ -n $prefix && $1 == /* && $1 != "$prefix"/* && $1 != "$prefix" ]]; then
     printf '%s%s' "$prefix" "$1"

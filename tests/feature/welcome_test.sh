@@ -58,3 +58,8 @@ test_redirects_have_a_body() {
   GET /home
   assert_see "Redirecting to"
 }
+
+test_a_public_prefix_overrides_the_forwarded_one() {
+  TEST_PREFIX=/vm/laravel/http TEST_PUBLIC_PREFIX=/ GET /
+  assert_see 'href="/static/app.css"'
+}

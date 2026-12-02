@@ -6,6 +6,7 @@
 #
 # Broadcasting rides on Bash Stack's pub/sub: every open Server-Sent Events
 # connection to /broadcasting/<channel> owns a FIFO under pubsub/<channel>.
+# BROADCAST_CONNECTION=none turns it off.
 
 QUEUE_DIR=${QUEUE_DIR:-storage/framework/jobs}
 QUEUE_FIFO=${QUEUE_FIFO:-storage/framework/queue.fifo}
@@ -93,6 +94,7 @@ broadcast() {
   local channel=$1 name=$2 data=${3//$'\n'/}
   local -a pipes
   [[ $channel =~ ^[A-Za-z0-9_.-]+$ ]] || return 1
+  [[ ${BROADCAST_CONNECTION:-sse} == none ]] && return 0
   mapfile -t pipes < <(find "pubsub/$channel" -type p 2>/dev/null)
   ((${#pipes[@]})) || return 0
   # A FIFO whose browser left blocks the writer, so never wait long on one.
