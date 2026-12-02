@@ -84,10 +84,12 @@ wasm in workerd.
 ```sh
 # in a checkout of unkernel-worker, with its Worker running (cf dev or deployed)
 URL=http://127.0.0.1:8787 RUN_TOKEN=... tools/run.sh laravel 96 \
-  "wget -qO- https://raw.githubusercontent.com/leostera/laravel-sh/main/deploy/unkernel/provision.sh | sh"
+  "cd /tmp && wget -qO- https://codeload.github.com/leostera/laravel-sh/tar.gz/refs/heads/main | tar xz && sh laravel-sh-main/deploy/unkernel/provision.sh"
 open "$URL/vm/laravel/http/?v=<view key>"   # HMAC-SHA256(RUN_TOKEN, "http:laravel"), first 16 bytes, hex
 ```
 
+The guest may only reach allowlisted hosts, which include codeload.github.com
+but not raw.githubusercontent.com. On a fresh VM that command takes about 25 s.
 `deploy/unkernel/provision.sh` installs the packages and the app on the VM's
 disk, and `start.sh` starts `artisan serve` on port 80 and the queue worker
 whenever the Durable Object boots the VM. The Worker proxies
